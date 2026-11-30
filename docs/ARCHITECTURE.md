@@ -2,6 +2,8 @@
 
 Writer가 ODT의 문서 모델, 편집, 화면 배치, 저장을 담당한다. 초기 검증에는 기존 Qt WASM 화면과 ZetaJS Web Office 예제를 활용한다. 웹 셸은 한국어 파일 명령, 상태 표시, 브라우저 권한 처리를 맡는다. 배포본과 라이선스 채택은 후속 실험에서 결정한다. [Web Office 예제][web-office] · [Core WASM 문서][core-wasm]
 
+Phase 2에서는 원본 WASM·로더의 SHA-256을 유지하고 한국어 문자열 및 문서 글꼴을 넣은 임시 데이터 팩을 로컬에서 만들었다. ODT 바이트를 브라우저 내부에서 처리해 열기·편집·저장을 시험했다. 문서 글꼴은 VCL에 등록됐고 Qt 메뉴에서는 한글 글리프가 네모로 표시됐다. 다음 실험에서 실제 OS IME와 Qt 메뉴 폴백을 확인한다. [재현 환경](PHASE_2_REPORT.md) · [한국어 리소스](KOREAN_LOCALIZATION.md) · [IME 시험](IME_TEST_GUIDE.md)
+
 ## 실행 구성
 
 ```mermaid

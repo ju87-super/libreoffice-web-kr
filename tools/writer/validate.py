@@ -1,0 +1,107 @@
+"""Fetch verified upstream assets and serve the Writer validation page on loopback."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+from urllib.parse import urlsplit
+
+import l10n
+
+ROOT = Path(__file__).resolve().parents[2]
+CACHE = ROOT / ".phase2" / "upstream"
+MANIFEST = Path(__file__).with_name("assets.json")
+
+
+def sha256(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def download(item):
+    name, asset = item
+    target = CACHE / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.is_file():
+        if sha256(target) != asset["sha256"]:
+            raise ValueError(f"SHA-256 mismatch for cached {name}. Remove that file and retry.")
+        return
+    with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as temp:
+        temporary = Path(temp.name)
+    try:
+        subprocess.run(["curl", "--disable", "--fail", "--silent", "--show-error",
+                        "--location", "--proto", "=https", "--proto-redir", "=https",
+                        "--compressed", "--retry", "2", "--max-time", "180",
+                        "--output", str(temporary), asset["url"]], check=True)
+        if sha256(temporary) != asset["sha256"]:
+            raise ValueError(f"SHA-256 mismatch for download: {name}")
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def verify_assets():
+    assets = json.loads(MANIFEST.read_text())
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(download, assets.items()))
+    print("Verified upstream SHA-256 manifest.", flush=True)
+    return assets
+
+
+def serve(locale, port, assets):
+    with tempfile.TemporaryDirectory(dir=CACHE.parent, prefix="runtime-") as folder:
+        data = Path(folder) if locale == "ko" else CACHE
+        if locale == "ko":
+            print("Korean labels:", l10n.prepare(CACHE, data, assets), flush=True)
+
+        web = ROOT / "web" / "validation"
+        routes = {"/": web / "index.html",
+                  "/shell.js": web / "shell.js",
+                  "/office.js": web / "office.js",
+                  "/soffice.data": data / "soffice.data",
+                  "/soffice.data.js.metadata": data / "soffice.data.js.metadata"}
+        routes.update({f"/{name}": CACHE / name for name in ("soffice.js", "soffice.wasm", "zeta.js")})
+
+        class Handler(SimpleHTTPRequestHandler):
+            def send_head(self):
+                self.route = routes.get(urlsplit(self.path).path)
+                if self.route is None:
+                    self.send_error(404)
+                    return None
+                return super().send_head()
+
+            def translate_path(self, path):
+                return str(self.route)
+
+            def end_headers(self):
+                self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+                self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+                self.send_header("Cache-Control", "no-store")
+                super().end_headers()
+
+            extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm"}
+
+        with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
+            print(f"http://127.0.0.1:{port}/ ({locale})", flush=True)
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                pass
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["fetch", "serve"])
+    parser.add_argument("--locale", choices=["en-US", "ko"], default="ko")
+    parser.add_argument("--port", type=int, default=8765)
+    args = parser.parse_args()
+    assets = verify_assets()
+    if args.command == "serve":
+        serve(args.locale, args.port, assets)
+
+
+if __name__ == "__main__":
+    main()
