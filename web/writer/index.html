@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/writer.css">
+<title>LibreOffice Web KR · Writer</title>
+</head>
+<body data-mode="writer">
+<header class="toolbar">
+  <div class="brand"><strong>Writer</strong><span>LibreOffice Web KR</span></div>
+  <div class="actions">
+    <button id="new" type="button" disabled>새 문서</button>
+    <label class="file">ODT 열기 <input id="file" type="file" accept=".odt,application/vnd.oasis.opendocument.text" disabled></label>
+    <button id="save" type="button" disabled>ODT 내려받기</button>
+  </div>
+  <div class="actions">
+    <label for="filename">파일 이름</label>
+    <input id="filename" autocomplete="off" value="제목 없음.odt">
+    <button id="save-as" type="button" disabled>다른 이름으로 저장</button>
+  </div>
+  <div class="actions">
+    <button id="inline-start" type="button" disabled>커서 근처에서 한글 입력</button>
+    <details><summary>대체 입력란</summary><label id="ime-label">한글 입력 <textarea id="ime" rows="1" disabled></textarea></label></details>
+  </div>
+</header>
+<main id="workspace">
+  <div class="status"><span id="status" role="status">Writer를 시작하는 중</span><span id="dirty" aria-live="polite">열린 문서 없음</span></div>
+  <canvas id="qtcanvas" tabindex="0" contenteditable="true" style="visibility: hidden" aria-label="Writer 편집 화면"></canvas>
+  <textarea id="inline-ime" rows="1" hidden disabled aria-label="커서 근처의 한글 조합 입력란" spellcheck="false"></textarea>
+</main>
+<script src="/writer-rpc.js"></script>
+<script src="/ime.js"></script>
+<script src="/writer-inline.js"></script>
+<script src="/shell.js"></script>
+</body>
+</html>

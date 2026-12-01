@@ -87,8 +87,14 @@ def serve(locale, port, assets, qt_font_probe=False):
             print(f"Local Qt font probe SHA-256: {sha256(wasm)}", flush=True)
 
         web = ROOT / "web" / "validation"
+        writer = ROOT / "web" / "writer"
         routes = {"/": web / "index.html",
-                  "/shell.js": web / "shell.js",
+                  "/writer": writer / "index.html",
+                  "/writer.css": writer / "writer.css",
+                  "/writer-rpc.js": writer / "rpc.js",
+                  "/writer-inline.js": writer / "inline.js",
+                  "/writer-diagnostics.js": web / "diagnostics.js",
+                  "/shell.js": writer / "app.js",
                   "/office.js": web / "office.js",
                   "/ime.js": web / "ime.js",
                   "/soffice.wasm": wasm,

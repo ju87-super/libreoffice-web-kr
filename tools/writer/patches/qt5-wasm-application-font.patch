@@ -1,0 +1,18 @@
+--- a/src/plugins/platforms/wasm/qwasmfontdatabase.cpp
++++ b/src/plugins/platforms/wasm/qwasmfontdatabase.cpp
+@@ -32,2 +32,3 @@
+ #include <QtCore/qfile.h>
++#include <QtCore/qglobal.h>
+
+@@ -52,2 +53,11 @@
+         QFreeTypeFontDatabase::addTTFile(theFont.readAll(), fontFileName.toLatin1());
++    }
++
++    // Keep the default Qt families and add an optional browser VFS font.
++    // Use the platform API here to avoid recursively initializing QFontDatabase.
++    const QString fontPath = qEnvironmentVariable("QT_WASM_APPLICATION_FONT");
++    if (!fontPath.isEmpty()) {
++        QFile applicationFont(fontPath);
++        if (applicationFont.open(QIODevice::ReadOnly))
++            QFreeTypeFontDatabase::addTTFile(applicationFont.readAll(), QFile::encodeName(fontPath));
+     }

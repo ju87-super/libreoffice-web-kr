@@ -1,6 +1,7 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
+const { mkdir } = require("node:fs/promises");
 const { setTimeout: delay } = require("node:timers/promises");
 (async () => {
   const browser = await chromium.launch({
@@ -61,6 +62,34 @@ const { setTimeout: delay } = require("node:timers/promises");
     await press("g", "k", "s", "space");
     assert.match(await read(), /\nlatin 한 $/);
     console.log("Linux IBus: OS composition, final consonant, empty preedit, Escape commit, and Shift+Space switch verified.");
+
+    const product = await browser.newPage({ viewport: { width: 1420, height: 920 }, acceptDownloads: true });
+    await product.goto(new URL("/writer", process.env.WRITER_URL || "http://127.0.0.1:8765/").href);
+    await product.locator("#new:enabled").waitFor({ timeout: 90000 });
+    await product.locator("#new").click();
+    await product.locator("#save:enabled").waitFor();
+    await product.bringToFront();
+    const bounds = await product.locator("canvas").boundingBox();
+    await product.mouse.click(bounds.x + 365, bounds.y + 155);
+    await product.locator("#inline-start").click();
+    const overlay = product.locator("#inline-ime");
+    await overlay.waitFor({ state: "visible" });
+    await overlay.evaluate(node => {
+      node.addEventListener("compositionupdate", event => {
+        if (event.isTrusted) node.dataset.preedit = event.data;
+      });
+    });
+    execFileSync("ibus", ["engine", "hangul"], { timeout: 20000 });
+    await press("g", "k", "s");
+    assert.equal(await overlay.getAttribute("data-preedit"), "한");
+    const output = ".phase2/evidence/phase4-linux";
+    await mkdir(output, { recursive: true });
+    await product.screenshot({ path: `${output}/preedit.png` });
+    await press("space");
+    const download = product.waitForEvent("download");
+    await product.locator("#save").click();
+    await (await download).saveAs(`${output}/native-overlay.odt`);
+    console.log("Linux IBus: trusted preedit at the overlay and ODT export verified.");
   } finally {
     await browser.close();
   }
