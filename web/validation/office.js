@@ -5,7 +5,32 @@ Module.zetajs.then(zetajs => {
   const context = zetajs.getUnoComponentContext();
   const desktop = css.frame.Desktop.create(context);
   const port = zetajs.mainPort;
+  const dispatch = context.getServiceManager().createInstanceWithContext("com.sun.star.frame.DispatchHelper", context);
   let document;
+
+  function insertText(text) {
+    const frame = document.getCurrentController().getFrame();
+    dispatch.executeDispatch(frame, ".uno:InsertText", "", 0, [property("Text", text)]);
+  }
+
+  function openDocument(source) {
+    const short = value => new zetajs.Any(zetajs.type.short, value);
+    const replacement = desktop.loadComponentFromURL(`file://${source}`, "_blank", 0, [
+      property("FilterName", "writer8"),
+      property("Silent", true),
+      property("MacroExecutionMode", short(0)),
+      property("UpdateDocMode", short(0)),
+    ]);
+    if (!replacement) throw new Error("Writer에서 ODT 문서를 열지 못했습니다.");
+    try {
+      replacement.getCurrentController().getFrame().getContainerWindow().FullScreen = true;
+      if (document) document.close(true);
+      document = replacement;
+    } catch (error) {
+      replacement.close(true);
+      throw error;
+    }
+  }
 
   function property(Name, Value) {
     return new css.beans.PropertyValue({ Name, Value });
@@ -23,12 +48,30 @@ Module.zetajs.then(zetajs => {
       let result;
       switch (data.command) {
         case "open":
-          if (document) document.close(true);
-          document = null;
-          document = desktop.loadComponentFromURL("file:///tmp/office/input.odt", "_default", 0, []);
-          if (!document) throw new Error("Writer에서 ODT 문서를 열지 못했습니다.");
-          document.getCurrentController().getFrame().getContainerWindow().FullScreen = true;
+          openDocument(data.source);
           break;
+        case "modified":
+          result = document.isModified();
+          break;
+        case "insertText":
+          insertText(data.text);
+          break;
+        case "moveCursor": {
+          const cursor = document.getCurrentController().getViewCursor();
+          result = data.left ? cursor.goLeft(1, data.extend) : cursor.goRight(1, data.extend);
+          break;
+        }
+        case "selectText": {
+          const search = document.createSearchDescriptor();
+          search.setSearchString(data.text);
+          const found = document.findFirst(search);
+          if (!found) throw new Error("검증용 문자열을 찾지 못했습니다.");
+          const cursor = document.getCurrentController().getViewCursor();
+          cursor.gotoRange(found.getStart(), false);
+          cursor.gotoRange(found.getEnd(), true);
+          result = cursor.getString();
+          break;
+        }
         case "save":
           exportFile("output.odt", "writer8");
           break;
@@ -55,9 +98,9 @@ Module.zetajs.then(zetajs => {
         default:
           throw new Error("지원하지 않는 검증 명령입니다.");
       }
-      port.postMessage({ result });
+      port.postMessage({ id: data.id, result });
     } catch (error) {
-      port.postMessage({ error: String(error) });
+      port.postMessage({ id: data.id, error: String(error) });
     }
   };
   port.postMessage({ ready: true });
