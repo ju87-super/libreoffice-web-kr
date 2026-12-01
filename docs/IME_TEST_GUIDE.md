@@ -28,3 +28,17 @@
 | 가능하면 한자 변환과 문서 내려받기 | 입력기 후보창이 편집 위치에서 동작하는지 기록한다. 다운로드한 ODT를 브라우저와 데스크톱에서 다시 열어 확정 문자열을 확인한다. |
 
 4. OS 버전, 브라우저 버전, 입력기 이름, 두벌식 설정, 누른 키, 화면의 조합 상태, 저장 후 결과를 함께 남긴다. Chrome·Edge에서 먼저 확인하고 Firefox와 macOS Safari 결과는 별도로 기록한다.
+
+## Phase 3 브리지 및 Linux
+
+로컬 브리지 시험은 `python3 tools/writer/validate.py serve --qt-font-probe`를 실행한 뒤 `http://127.0.0.1:8765/?ime=1`에서 진행한다. 위의 Windows·macOS 절차를 실행할 때 Writer의 문자를 선택하고 **한글 입력 실험** 입력란으로 포커스를 이동한다. 먼저 입력란으로 조합을 시험하고, 캔버스에 직접 입력한 결과는 별도로 기록한다. 코드값과 후보창은 OS 입력기 설정에 따라 달라질 수 있다.
+
+Linux X11 자동 재현에는 IBus와 Hangul 엔진, Chromium, `xdotool`이 필요하다. 데스크톱에서 IBus 입력기에 Hangul을 등록한다. 두벌식, 시작 모드 한글, 전환 키 Shift+Space, 한글 모드 끄기 Escape를 설정한다. 이 스크립트는 IBus 엔진을 전환하고 실제 키를 보내므로 개인 작업 창과 분리한 테스트 세션에서 실행한다.
+
+```sh
+npm ci
+GTK_IM_MODULE=ibus XMODIFIERS=@im=ibus CHROMIUM_PATH=/usr/bin/chromium \
+  node tests/writer-system-ime.cjs
+```
+
+Debian IBus Hangul 기본 설정에서 Escape는 한글 모드를 끄는 키여서 조합이 확정됐다. 취소를 확인할 때는 같은 설정에서 조합 문자열을 Backspace로 모두 지우는 경우와 Escape의 결과를 구분한다. Windows·macOS는 이번에도 미검증이다. [IBus Hangul 설정 소스](https://github.com/libhangul/ibus-hangul/blob/1.5.5/src/engine.c) · [Phase 3 결과](PHASE_3_REPORT.md)

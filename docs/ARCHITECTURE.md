@@ -4,6 +4,8 @@ Writer가 ODT의 문서 모델, 편집, 화면 배치, 저장을 담당한다. �
 
 Phase 2에서는 원본 WASM·로더의 SHA-256을 유지하고 한국어 문자열 및 문서 글꼴을 넣은 임시 데이터 팩을 로컬에서 만들었다. ODT 바이트를 브라우저 내부에서 처리해 열기·편집·저장을 시험했다. 문서 글꼴은 VCL에 등록됐고 Qt 메뉴에서는 한글 글리프가 네모로 표시됐다. 다음 실험에서 실제 OS IME와 Qt 메뉴 폴백을 확인한다. [재현 환경](PHASE_2_REPORT.md) · [한국어 리소스](KOREAN_LOCALIZATION.md) · [IME 시험](IME_TEST_GUIDE.md)
 
+Phase 3에서는 루프백 검증 전용 옵션을 추가했다. 글꼴 옵션은 원본으로부터 파생한 로컬 WASM에서 Qt 글꼴 한 경로를 변경한다. 입력 옵션은 textarea의 확정 문자열을 Worker에 전달해 Writer 현재 선택에서 편집한다. Linux IBus는 확인했고 제품의 캔버스 인라인 입력과 공개 배포 방식은 남아 있다. [Phase 3 보고서](PHASE_3_REPORT.md)
+
 ## 실행 구성
 
 ```mermaid

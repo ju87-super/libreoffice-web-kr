@@ -4,6 +4,8 @@
 
 **Phase 2 검증 결과.** 동일한 ZetaOffice WASM에 한국어 문자열과 Noto KR 글꼴을 삽입한 로컬 데이터 팩을 시험했다. 도구로 Writer 서식 메뉴의 한글 문자열을 읽었고 엔진의 두 Noto 글꼴과 한국어 ODT 왕복을 검증했다. Qt 메뉴의 한글 글리프 표시와 브라우저 자동 조합 입력은 실패했다. 실제 OS IME와 정확한 Qt·SDK 빌드 출처는 확인이 남았다. 아래 표는 Phase 1 당시의 판정이다. [Phase 2 보고서](PHASE_2_REPORT.md) · [ODT 비교](ODT_COMPATIBILITY.md)
 
+**Phase 3 검증 결과.** 로컬 Qt 파생본에서 상단·하위 메뉴와 대화상자의 한글이 표시됐다. 실험용 입력란으로 실제 Linux IBus 조합과 확정 문자열의 Writer 선택 영역 교체를 확인했다. Windows·macOS, 캔버스 인라인 입력과 바이너리 재배포 권한은 남아 있다. [Phase 3 보고서](PHASE_3_REPORT.md)
+
 ## 공식 소스와 버전
 
 | 프로젝트 | 조사한 버전과 안정성 | 구조와 빌드 방식 |

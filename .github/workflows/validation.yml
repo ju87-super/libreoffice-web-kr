@@ -1,0 +1,49 @@
+name: Writer validation
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: Run the upstream WASM Chromium checks
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Python and data validation
+        run: |
+          python3 -m compileall -q tools/writer tests
+          python3 -m unittest discover -s tests -p 'test_*.py'
+          python3 tests/check_odt.py tests/fixtures/korean-writer.odt --initial
+      - name: JavaScript syntax
+        run: |
+          find web/validation tests -type f \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n 1 node --check
+          node --test tests/ime.test.cjs
+
+  chromium:
+    if: github.event_name == 'workflow_dispatch' && inputs.browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the locked test browser
+        run: |
+          npm ci
+          npx --no-install playwright install --with-deps chromium
+      - name: Test the original runtime in Chromium
+        run: bash tests/run-browser.sh original
+      - name: Test the local Qt font experiment in Chromium
+        run: bash tests/run-browser.sh qt

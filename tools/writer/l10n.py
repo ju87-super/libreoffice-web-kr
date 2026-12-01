@@ -44,7 +44,7 @@ def command_labels(po, component, original):
     return output, count
 
 
-def prepare(cache, output, assets):
+def prepare(cache, output, assets, qt_font_probe=False):
     sys.path.insert(0, str(cache / "polib.whl"))
     import polib
 
@@ -80,6 +80,10 @@ def prepare(cache, output, assets):
             additions[f"/instdir/program/resource/ko/LC_MESSAGES/{path.stem}.mo"] = polib.pofile(str(path)).to_binary()
         if name.startswith("fonts/") and path.suffix == ".otf":
             additions[f"/instdir/share/fonts/truetype/{path.name}"] = path.read_bytes()
+    if qt_font_probe:
+        additions["/fonts/Vera.ttf"] = additions[
+            "/instdir/share/fonts/truetype/NotoSansCJKkr-Regular.otf"
+        ]
 
     with output.joinpath("soffice.data").open("wb") as pack_stream:
         with data_path.open("rb") as base:
