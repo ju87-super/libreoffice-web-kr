@@ -9,6 +9,7 @@
   header { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
   canvas { width: 100%; height: calc(100vh - 84px); display: block; outline: 1px solid #aaa; }
 </style>
+<body data-mode="validation">
 <header>
   <label>ODT 열기 <input id="file" type="file" accept=".odt,application/vnd.oasis.opendocument.text" disabled></label>
   <button id="save" disabled>ODT 내려받기</button>
@@ -19,6 +20,8 @@
   <span id="status" role="status">Writer를 시작하는 중</span>
 </header>
 <canvas id="qtcanvas" tabindex="0" contenteditable="true" style="visibility: hidden" aria-label="Writer 편집 화면"></canvas>
+<script src="/writer-rpc.js"></script>
 <script src="/ime.js"></script>
 <script src="/shell.js"></script>
+</body>
 </html>

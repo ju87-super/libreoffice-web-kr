@@ -10,7 +10,7 @@ esac
 
 port=${WRITER_PORT:-8765}
 export WRITER_URL="http://127.0.0.1:$port/"
-output=".phase2/evidence/phase3-$variant"
+output=".phase2/evidence/phase4-$variant"
 mkdir -p "$output"
 if curl -qfsS "$WRITER_URL" -o /dev/null 2>/dev/null; then
   printf 'Port %s already serves a page. Set WRITER_PORT to a free port.\n' "$port" >&2
@@ -31,6 +31,9 @@ python3 tests/check_odt.py "$output/saved.odt" --marker WebWriter-
 python3 tests/external_fixture.py tests/fixtures/korean-writer.odt "$output/external.odt"
 WRITER_EXTERNAL_FIXTURE="$output/external.odt" node tests/writer-ime.cjs "$output"
 python3 tests/check-ime.py "$output/ime-saved.odt"
+python3 tests/macro_fixture.py tests/fixtures/korean-writer.odt "$output/macro.odt"
+node tests/writer-foundation.cjs "$output"
+python3 tests/check-inline.py "$output/inline-saved.odt"
 if [[ "$variant" == qt ]]; then
   node tests/qt-font-probe.cjs "$output"
 fi

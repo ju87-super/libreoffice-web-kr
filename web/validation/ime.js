@@ -1,13 +1,16 @@
 "use strict";
 
-// The textarea owns preedit. Writer receives one committed string per composition.
-function installIme(field, send, onError) {
+// The DOM owns preedit. Submit each commit synchronously to the document FIFO.
+function installIme(field, send, onError, onComposition = () => {}) {
   let composing = false;
   let trailingCommit = "";
-  let queue = Promise.resolve();
 
   function enqueue(command, options) {
-    queue = queue.then(() => send(command, options)).catch(onError);
+    try {
+      Promise.resolve(send(command, options)).catch(onError);
+    } catch (error) {
+      onError(error);
+    }
   }
 
   function commit(text) {
@@ -17,12 +20,14 @@ function installIme(field, send, onError) {
   field.addEventListener("compositionstart", () => {
     composing = true;
     trailingCommit = "";
+    onComposition(true);
   });
   field.addEventListener("compositionend", event => {
     composing = false;
     trailingCommit = event.data || "";
     commit(trailingCommit);
     field.value = "";
+    onComposition(false);
   });
 
   function isTrailing(event) {
@@ -31,10 +36,7 @@ function installIme(field, send, onError) {
   }
 
   field.addEventListener("beforeinput", event => {
-    if (!composing && isTrailing(event) && event.cancelable) {
-      event.preventDefault();
-      trailingCommit = "";
-    }
+    if (!composing && isTrailing(event) && event.cancelable) event.preventDefault();
   });
   field.addEventListener("input", event => {
     if (composing || event.isComposing) return;
@@ -42,6 +44,7 @@ function installIme(field, send, onError) {
     trailingCommit = "";
     field.value = "";
   });
+  field.addEventListener("focus", () => { trailingCommit = ""; });
 
   field.addEventListener("keydown", event => {
     if (composing || event.isComposing || event.keyCode === 229) return;
@@ -50,6 +53,15 @@ function installIme(field, send, onError) {
         (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       event.preventDefault();
       enqueue("moveCursor", { left: event.key === "ArrowLeft", extend: event.shiftKey });
+    }
+    const key = event.key.toLowerCase();
+    const shortcut = event.ctrlKey || event.metaKey;
+    if (shortcut && (key === "z" || key === "y")) {
+      event.preventDefault();
+      enqueue("editKey", { key: key === "y" || event.shiftKey ? "redo" : "undo" });
+    } else if (!shortcut && !event.altKey && (key === "enter" || key === "backspace")) {
+      event.preventDefault();
+      enqueue("editKey", { key });
     }
   });
 }

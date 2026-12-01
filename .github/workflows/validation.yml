@@ -28,8 +28,8 @@ jobs:
           python3 tests/check_odt.py tests/fixtures/korean-writer.odt --initial
       - name: JavaScript syntax
         run: |
-          find web/validation tests -type f \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n 1 node --check
-          node --test tests/ime.test.cjs
+          find web tests -type f \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n 1 node --check
+          node --test tests/ime.test.cjs tests/writer-rpc.test.cjs
 
   chromium:
     if: github.event_name == 'workflow_dispatch' && inputs.browser

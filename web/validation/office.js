@@ -6,34 +6,60 @@ Module.zetajs.then(zetajs => {
   const desktop = css.frame.Desktop.create(context);
   const port = zetajs.mainPort;
   const dispatch = context.getServiceManager().createInstanceWithContext("com.sun.star.frame.DispatchHelper", context);
+  const diagnostics = globalThis.createWriterDiagnostics?.(css, context);
+  const editCommands = {
+    enter: ".uno:InsertPara",
+    backspace: ".uno:SwBackspace",
+    undo: ".uno:Undo",
+    redo: ".uno:Redo",
+  };
   let document;
+  let documentId;
+  let listener;
 
-  function insertText(text) {
-    const frame = document.getCurrentController().getFrame();
-    dispatch.executeDispatch(frame, ".uno:InsertText", "", 0, [property("Text", text)]);
+  function property(Name, Value) {
+    return new css.beans.PropertyValue({ Name, Value });
   }
 
-  function openDocument(source) {
+  function execute(command, args = []) {
+    dispatch.executeDispatch(document.getCurrentController().getFrame(), command, "", 0, args);
+  }
+
+  function openDocument(source, nextId) {
     const short = value => new zetajs.Any(zetajs.type.short, value);
-    const replacement = desktop.loadComponentFromURL(`file://${source}`, "_blank", 0, [
-      property("FilterName", "writer8"),
+    const args = [
       property("Silent", true),
       property("MacroExecutionMode", short(0)),
       property("UpdateDocMode", short(0)),
-    ]);
-    if (!replacement) throw new Error("Writer에서 ODT 문서를 열지 못했습니다.");
+    ];
+    if (source) args.unshift(property("FilterName", "writer8"));
+    const replacement = desktop.loadComponentFromURL(source ? `file://${source}` : "private:factory/swriter", "_blank", 0, args);
+    if (!replacement) throw new Error("Writer에서 문서를 열지 못했습니다.");
+    let nextListener;
     try {
       replacement.getCurrentController().getFrame().getContainerWindow().FullScreen = true;
-      if (document) document.close(true);
+      try {
+        nextListener = zetajs.unoObject([zetajs.type.interface(css.util.XModifyListener)], {
+          modified: () => port.postMessage({ event: "modified", documentId: nextId }),
+          disposing() {},
+        });
+        replacement.addModifyListener(nextListener);
+      } catch {
+        nextListener = null;
+      }
+      if (document) {
+        // Keep the old listener attached if closing is vetoed.
+        document.close(true);
+        listener = null;
+      }
       document = replacement;
+      documentId = nextId;
+      listener = nextListener;
     } catch (error) {
       replacement.close(true);
       throw error;
     }
-  }
-
-  function property(Name, Value) {
-    return new css.beans.PropertyValue({ Name, Value });
+    return { watchesChanges: Boolean(listener) };
   }
 
   function exportFile(name, filter) {
@@ -43,61 +69,54 @@ Module.zetajs.then(zetajs => {
     ]);
   }
 
-  port.onmessage = ({ data }) => {
+  function caret() {
+    try {
+      const controller = document.getCurrentController();
+      const point = controller.getViewCursor().getPosition();
+      const zoom = controller.getViewSettings().getPropertyValue("ZoomValue");
+      return { x: point.X, y: point.Y, zoom };
+    } catch {
+      return null;
+    }
+  }
+
+  port.onmessage = async ({ data }) => {
     try {
       let result;
+      if (data.documentId !== documentId) throw new Error("현재 문서의 요청이 아닙니다.");
       switch (data.command) {
         case "open":
-          openDocument(data.source);
+          result = openDocument(data.source, data.nextDocumentId);
           break;
         case "modified":
           result = document.isModified();
           break;
+        case "caret":
+          result = caret();
+          break;
         case "insertText":
-          insertText(data.text);
+          execute(".uno:InsertText", [property("Text", data.text)]);
+          break;
+        case "editKey":
+          if (!Object.hasOwn(editCommands, data.key)) throw new Error("지원하지 않는 입력 명령입니다.");
+          execute(editCommands[data.key]);
           break;
         case "moveCursor": {
           const cursor = document.getCurrentController().getViewCursor();
           result = data.left ? cursor.goLeft(1, data.extend) : cursor.goRight(1, data.extend);
           break;
         }
-        case "selectText": {
-          const search = document.createSearchDescriptor();
-          search.setSearchString(data.text);
-          const found = document.findFirst(search);
-          if (!found) throw new Error("검증용 문자열을 찾지 못했습니다.");
-          const cursor = document.getCurrentController().getViewCursor();
-          cursor.gotoRange(found.getStart(), false);
-          cursor.gotoRange(found.getEnd(), true);
-          result = cursor.getString();
-          break;
-        }
         case "save":
           exportFile("output.odt", "writer8");
           break;
-        case "pdf":
-          exportFile("evidence.pdf", "writer_pdf_Export");
-          break;
-        case "updateIndexes": {
-          const indexes = document.getDocumentIndexes();
-          result = indexes.getCount();
-          for (let index = 0; index < result; index++) indexes.getByIndex(index).update();
-          break;
-        }
-        case "inspect": {
-          const window = document.getCurrentController().getFrame().getContainerWindow();
-          const device = window.getToolkit().createScreenCompatibleDevice(1, 1);
-          const fonts = [...new Set(device.getFontDescriptors().map(font => font.Name))].sort();
-          const provider = context.getServiceManager().createInstanceWithContext("com.sun.star.configuration.ConfigurationProvider", context);
-          const commands = provider.createInstanceWithArguments("com.sun.star.configuration.ConfigurationAccess",
-            [property("nodepath", "/org.openoffice.Office.UI.GenericCommands/UserInterface/Popups")]);
-          const formatMenu = commands.getByName(".uno:FormatMenu").getPropertyValue("Label");
-          result = { fonts, formatMenu, text: document.getText().getString() };
-          break;
-        }
         default:
-          throw new Error("지원하지 않는 검증 명령입니다.");
+          if (!diagnostics || !Object.hasOwn(diagnostics, data.command)) {
+            throw new Error("지원하지 않는 Writer 명령입니다.");
+          }
+          if (data.command === "dropReply") return;
+          result = await diagnostics[data.command](document, data, exportFile);
       }
+      if (data.followCaret && ["insertText", "editKey", "moveCursor"].includes(data.command)) result = caret();
       port.postMessage({ id: data.id, result });
     } catch (error) {
       port.postMessage({ id: data.id, error: String(error) });

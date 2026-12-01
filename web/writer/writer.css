@@ -1,0 +1,18 @@
+:root { font-family: system-ui, sans-serif; color: #152835; background: #eef2f1; }
+body { margin: 0; display: flex; flex-direction: column; min-height: 100vh; }
+.toolbar { background: #fbfdfb; border-bottom: 1px solid #cad8d2; padding: .75rem 1rem; display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.25rem; }
+.brand { border-right: 1px solid #cad8d2; padding-right: 1rem; display: grid; gap: .1rem; }
+.brand strong { font-size: 1.3rem; color: #124f47; line-height: 1; }
+.brand span { font-size: .75rem; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
+button, input, textarea, summary { font: inherit; }
+button { color: #143a35; background: #e2f0ea; border: 1px solid #b4cfc4; border-radius: .45rem; padding: .35rem .6rem; }
+button:disabled { opacity: .55; }
+:focus-visible { outline: 2px solid #136e63; outline-offset: 2px; }
+input:not([type=file]) { max-width: 10rem; border: 1px solid #a9bbb6; border-radius: .3rem; padding: .35rem; }
+.file { display: inline-flex; align-items: center; gap: .35rem; }
+input[type=file] { max-width: 10rem; }
+#workspace { flex: 1; display: flex; flex-direction: column; }
+.status { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; padding: .4rem 1rem; font-size: .875rem; }
+canvas { display: block; width: 100%; height: max(20rem, calc(100vh - 12rem)); outline: none; }
+#inline-ime { z-index: 2; position: fixed; width: 14rem; max-width: calc(100vw - 1rem); padding: .25rem; border: 2px solid #136e63; border-radius: .3rem; background: #fff; color: #152835; resize: none; text-decoration: underline; }
