@@ -1,6 +1,6 @@
 # Writer 검증 CI
 
-[Writer validation](../.github/workflows/validation.yml)은 표준 `ubuntu-24.04` 러너에서 실행한다. `pull_request`, `push`, `workflow_dispatch`에서 오프라인 검사를 수행한다. 권한은 `contents: read`이고 작업 트리에 checkout 자격 증명을 남기지 않는다. 외부 Action은 v4.2.2 태그를 확인한 `actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683`만 사용한다. [공식 릴리스](https://github.com/actions/checkout/releases/tag/v4.2.2)
+[Writer validation](../.github/workflows/validation.yml)은 표준 `ubuntu-24.04` 러너에서 실행한다. `pull_request`, `push`, `workflow_dispatch`에서 오프라인 검사를 수행한다. 권한은 `contents: read`이고 작업 트리에 checkout 자격 증명을 남기지 않는다. 외부 Action은 v7.0.1 태그를 확인한 `actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1`만 사용한다. [공식 릴리스](https://github.com/actions/checkout/releases/tag/v7.0.1)
 
 ```sh
 python3 -m compileall -q tools/writer tests
